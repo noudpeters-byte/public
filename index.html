@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - FreeFood</title>
+
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #46cf46 0%, #ffffff 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 400px;
+            padding: 40px;
+        }
+
+        .logo { text-align: center; margin-bottom: 30px; }
+        .logo h1 { color: #46cf46; font-size: 28px; margin-bottom: 5px; }
+        .logo p { color: #999; font-size: 14px; }
+
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; color: #333; font-weight: 500; }
+        input[type="email"], input[type="password"], input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 12px;
+            background: #46cf46;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .message { padding: 12px; border-radius: 5px; margin-bottom: 20px; text-align: center; display: none; }
+        .message.error { background-color: #fee; color: #c33; display: block; }
+        .message.success { background-color: #efe; color: #3c3; display: block; }
+
+        .form-section { display: none; }
+        .form-section.active { display: block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">
+            <h1>FreeFood</h1>
+        </div>
+
+        <div id="message" class="message"></div>
+
+  
+        <div id="loginSection" class="form-section active">
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="email">E-mailadres</label>
+                    <input type="email" id="email" name="email" required placeholder="jouw@email.com">
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Wachtwoord</label>
+                    <input type="password" id="password" name="password" required placeholder="••••••••">
+                </div>
+
+                <button type="submit" class="btn-login" id="loginBtn">Inloggen</button>
+            </form>
+
+
+
+          
+        </div>
+
+      
+    </div>
+
+    <script>
+     
+        const firebaseConfig = {
+            apiKey: "AIzaSyBCIHtI991IGUd166An1_K23078RbRyD5w",
+            authDomain: "freefood-93e8f.firebaseapp.com",
+            projectId: "freefood-93e8f",
+            storageBucket: "freefood-93e8f.firebasestorage.app",
+            messagingSenderId: "1054647459880",
+            appId: "1:1054647459880:web:94bd56153251cb1671d51d",
+            measurementId: "G-K0JRX6GRQS"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+
+        const loginForm = document.getElementById('loginForm');
+        const signupForm = document.getElementById('signupForm');
+        const messageEl = document.getElementById('message');
+
+        function showMessage(text, type) {
+            messageEl.textContent = text;
+            messageEl.className = `message ${type}`;
+        }
+
+        function toggleForm() {
+            document.getElementById('loginSection').classList.toggle('active');
+            document.getElementById('signupSection').classList.toggle('active');
+        }
+
+        // LOGIN
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                await auth.signInWithEmailAndPassword(email, password);
+                window.location.href = 'donaties.html'; // 🔥 NU WERKT DIT
+            } catch (error) {
+                showMessage('Inloggen mislukt: ' + error.message, 'error');
+            }
+        });
+
+    
+    </script>
+</body>
+</html>

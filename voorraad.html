@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Free Food - Voorraad (Goedkeurde donaties)</title>
+<style>
+/* Reset en basis styling */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(to bottom, #ffffff 0%, #c8f5c8 100%); min-height: 100vh; }
+
+/* Header styling */
+header { background-color: white; padding: 15px 40px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.logo-container { display: flex; align-items: center; gap: 15px; }
+.logo { width: 60px; height: 60px; background: linear-gradient(135deg, #2d8659 0%, #4CAF50 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; }
+.logo-text { font-size: 32px; font-weight: bold; color: #333; }
+nav { display: flex; gap: 30px; }
+nav a { text-decoration: none; color: #333; font-size: 16px; font-weight: 500; }
+nav a:hover { color: #4CAF50; }
+
+/* Container */
+.container { max-width: 1200px; margin: 40px auto; padding: 0 20px; }
+.content-box { background: rgba(255, 255, 255, 0.9); border-radius: 20px; padding: 30px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+
+/* Table */
+.table-container { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; background: white; }
+th, td { padding: 15px; border-bottom: 1px solid #e0e0e0; }
+th { background-color: #e8f5e9; font-weight: 600; text-align:left; }
+.status-good { padding: 6px 12px; border-radius: 12px; background-color: #4CAF50; color: white; display: inline-block;}
+.status-expired { padding: 6px 12px; border-radius: 12px; background-color: #f44336; color: white; display: inline-block;}
+.status-warning { padding: 6px 12px; border-radius: 12px; background-color: #ff9800; color: white; display: inline-block;}
+.no-data { text-align:center; color:#b00; padding:20px; }
+.loading { text-align:center; padding:20px; color:#4CAF50; }
+tr.clickable { cursor: pointer; transition: background-color 0.2s; }
+tr.clickable:hover { background-color: #f5f5f5; }
+tr.expired { background-color: #ffebee; }
+tr.warning { background-color: #fff3e0; }
+
+/* Modal styling */
+.modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); }
+.modal-content { background-color: white; margin: 10% auto; padding: 30px; border-radius: 15px; width: 90%; max-width: 500px; box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+.modal-header { font-size: 24px; font-weight: bold; color: #333; margin-bottom: 20px; }
+.modal-body { margin-bottom: 20px; }
+.form-group { margin-bottom: 15px; }
+.form-group label { display: block; margin-bottom: 5px; font-weight: 500; color: #333; }
+.form-group input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; }
+.button-group { display: flex; gap: 10px; justify-content: flex-end; }
+.btn { padding: 10px 20px; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: 500; }
+.btn-primary { background-color: #4CAF50; color: white; }
+.btn-primary:hover { background-color: #45a049; }
+.btn-secondary { background-color: #999; color: white; }
+.btn-secondary:hover { background-color: #888; }
+.product-info { background-color: #f5f5f5; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
+.product-info p { margin-bottom: 5px; }
+</style>
+</head>
+<body>
+<header>
+   <div class="logo-container">
+    <div class="logo">
+        <img src="https://freefood.com.ng/logo.png" 
+             alt="Free Food Logo" 
+             style="width: 60px; height: 60px; object-fit: contain;">
+    </div>
+    <div class="logo-text">Free Food</div>
+</div>
+
+    <nav class="site-nav" aria-label="Hoofd navigatie">
+    <a href="rooster.html" class="nav-link active">Rooster</a>
+    <a href="voorraad.html" class="nav-link">Voorraad</a>
+    <a href="donaties.html" class="nav-link">Donaties</a>
+    <a href="communicatie.html" class="nav-link">Communicatie</a>
+</nav>
+
+</header>
+
+<div class="container">
+    <div class="content-box">
+        <h2>Voorraad</h2>
+        <p style="color: #666; margin-top: 10px; margin-bottom: 20px;">Klik op een product om de houdbaarheidsdatum in te stellen</p>
+
+        <div id="statusArea" class="loading">Laden…</div>
+
+        <div class="table-container" style="display:none;" id="tableContainer">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Aantal</th>
+                        <th>Eenheid</th>
+                        <th>Donateur</th>
+                        <th>Datum</th>
+                        <th>Houdbaarheidsdatum</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="productTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal voor houdbaarheidsdatum -->
+<div id="expiryModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">Houdbaarheidsdatum instellen</div>
+        <div class="modal-body">
+            <div class="product-info" id="productInfo"></div>
+            <div class="form-group">
+                <label for="expiryDate">Houdbaarheidsdatum:</label>
+                <input type="date" id="expiryDate" required>
+            </div>
+        </div>
+        <div class="button-group">
+            <button class="btn btn-secondary" onclick="closeModal()">Annuleren</button>
+            <button class="btn btn-primary" onclick="saveExpiryDate()">Opslaan</button>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getFirestore, collection, query, where, getDocs, doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBCIHtI991IGUd166An1_K23078RbRyD5w",
+  authDomain: "freefood-93e8f.firebaseapp.com",
+  projectId: "freefood-93e8f",
+  storageBucket: "freefood-93e8f.appspot.com",
+  messagingSenderId: "1054647459880",
+  appId: "1:1054647459880:web:94bd56153251cb1671d51d",
+  measurementId: "G-K0JRX6GRQS"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const tableBody = document.getElementById("productTableBody");
+const tableContainer = document.getElementById("tableContainer");
+const statusArea = document.getElementById("statusArea");
+const modal = document.getElementById("expiryModal");
+const productInfo = document.getElementById("productInfo");
+const expiryDateInput = document.getElementById("expiryDate");
+
+let currentUser = null;
+let isAdmin = false;
+let selectedDocId = null;
+let selectedProduct = null;
+
+async function checkUserRole(uid) {
+  try {
+    const userRef = doc(db, "users", uid);
+    const snap = await getDoc(userRef);
+    return snap.exists() && snap.data().role === "admin";
+  } catch (err) {
+    console.error("Fout bij checkUserRole:", err);
+    return false;
+  }
+}
+
+function getExpiryStatus(expiryDateStr) {
+  if (!expiryDateStr || expiryDateStr === "-") return "good";
+  
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  
+  const expiryDate = new Date(expiryDateStr);
+  expiryDate.setHours(0, 0, 0, 0);
+  
+  const diffDays = Math.floor((expiryDate - today) / (1000 * 60 * 60 * 24));
+  
+  if (diffDays < 0) return "expired";
+  if (diffDays <= 3) return "warning";
+  return "good";
+}
+
+function formatExpiryDate(dateStr, status) {
+  if (!dateStr || dateStr === "-") return "-";
+  
+  const date = new Date(dateStr);
+  const formatted = date.toLocaleDateString('nl-NL');
+  
+  if (status === "expired") {
+    return `${formatted}  VERLOPEN`;
+  } else if (status === "warning") {
+    return `${formatted} `;
+  }
+  return formatted;
+}
+
+async function loadProducts() {
+  tableBody.innerHTML = "";
+  tableContainer.style.display = "none";
+  statusArea.textContent = "Laden…";
+  try {
+    const q = query(collection(db, "donaties"), where("status", "==", "Goed"));
+    const snapshot = await getDocs(q);
+
+    if (snapshot.empty) {
+      statusArea.innerHTML = '<div class="no-data">Geen goedgekeurde donaties gevonden.</div>';
+      return;
+    }
+
+    snapshot.forEach((docSnap) => {
+      const data = docSnap.data();
+      const expiryStatus = getExpiryStatus(data.houdbaarheidsdatum);
+      
+      const tr = document.createElement("tr");
+      tr.className = `clickable ${expiryStatus === "expired" ? "expired" : expiryStatus === "warning" ? "warning" : ""}`;
+      
+      let statusClass = "status-good";
+      let statusText = "Goed";
+      
+      if (expiryStatus === "expired") {
+        statusClass = "status-expired";
+        statusText = "Verlopen";
+      } else if (expiryStatus === "warning") {
+        statusClass = "status-warning";
+        statusText = "Bijna verlopen";
+      }
+      
+      tr.innerHTML = `
+        <td>${escapeHtml(String(data.productNaam ?? "-"))}</td>
+        <td>${escapeHtml(String(data.aantal ?? "-"))}</td>
+        <td>${escapeHtml(String(data.eenheid ?? "-"))}</td>
+        <td>${escapeHtml(String(data.donateur ?? "-"))}</td>
+        <td>${escapeHtml(String(data.datum ?? "-"))}</td>
+        <td>${escapeHtml(formatExpiryDate(data.houdbaarheidsdatum, expiryStatus))}</td>
+        <td><span class="${statusClass}">${statusText}</span></td>
+      `;
+      
+      tr.addEventListener("click", () => openModal(docSnap.id, data));
+      tableBody.appendChild(tr);
+    });
+
+    statusArea.style.display = "none";
+    tableContainer.style.display = "block";
+  } catch (err) {
+    console.error("Fout bij laden voorraad:", err);
+    statusArea.innerHTML = `<div class="no-data">Fout bij laden voorraad: ${escapeHtml(err.message || err.toString())}</div>`;
+  }
+}
+
+function openModal(docId, productData) {
+  selectedDocId = docId;
+  selectedProduct = productData;
+  
+  productInfo.innerHTML = `
+    <p><strong>Product:</strong> ${escapeHtml(String(productData.productNaam ?? "-"))}</p>
+    <p><strong>Aantal:</strong> ${escapeHtml(String(productData.aantal ?? "-"))} ${escapeHtml(String(productData.eenheid ?? ""))}</p>
+    <p><strong>Donateur:</strong> ${escapeHtml(String(productData.donateur ?? "-"))}</p>
+  `;
+  
+  if (productData.houdbaarheidsdatum && productData.houdbaarheidsdatum !== "-") {
+    expiryDateInput.value = productData.houdbaarheidsdatum;
+  } else {
+    expiryDateInput.value = "";
+  }
+  
+  modal.style.display = "block";
+}
+
+window.closeModal = function() {
+  modal.style.display = "none";
+  selectedDocId = null;
+  selectedProduct = null;
+  expiryDateInput.value = "";
+}
+
+window.saveExpiryDate = async function() {
+  if (!selectedDocId || !expiryDateInput.value) {
+    alert("Selecteer een geldige datum");
+    return;
+  }
+  
+  try {
+    const docRef = doc(db, "donaties", selectedDocId);
+    await updateDoc(docRef, {
+      houdbaarheidsdatum: expiryDateInput.value
+    });
+    
+    alert("Houdbaarheidsdatum succesvol opgeslagen!");
+    closeModal();
+    await loadProducts();
+  } catch (err) {
+    console.error("Fout bij opslaan:", err);
+    alert("Fout bij opslaan: " + err.message);
+  }
+}
+
+window.onclick = function(event) {
+  if (event.target === modal) {
+    closeModal();
+  }
+}
+
+function escapeHtml(str) {
+  return str.replace(/[&<>"'`=\/]/g, function (s) {
+    return ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+      '/': '&#x2F;',
+      '`': '&#x60;',
+      '=': '&#x3D;'
+    })[s];
+  });
+}
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    window.location.href = "index.html";
+    return;
+  }
+
+  currentUser = user;
+  isAdmin = await checkUserRole(user.uid);
+
+  await loadProducts();
+});
+</script>
+</body>
+</html>

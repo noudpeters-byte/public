@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Free Food - Rooster</title>
+    <link rel="stylesheet" href="styles/stylesheet.css" />
+  </head>
+
+  <body class="page" style="display: none;">
+    <!-- HEADER -->
+    <header class="site-header">
+      <a href="#">
+        <img src="assets/logo.png" alt="logo" class="logo" />
+      </a>
+
+      <h1 class="site-title">Free Food</h1>
+
+<nav class="site-nav" aria-label="Hoofd navigatie">
+    <a href="rooster.html" class="nav-link active">Rooster</a>
+    <a href="voorraad.html" class="nav-link">Voorraad</a>
+    <a href="donaties.html" class="nav-link">Donaties</a>
+    <a href="communicatie.html" class="nav-link">Communicatie</a>
+</nav>
+
+      </nav>
+    </header>
+    <main>
+      <div id="rooster-container" class="rooster-container"></div>
+    </main>
+  </body>
+
+  <!-- Templates -->
+  <template id="rooster-week-template">
+    <div class="rooster-week">
+      <h2 class="week-title"></h2>
+      <div class="rooster-dag"></div>
+    </div>
+  </template>
+
+  <template id="rooster-dienst-template">
+    <div class="rooster-dienst">
+      <div class="dienst-bar"></div>
+      <div class="dienst-content">
+        <div class="dienst-header">
+          <span class="dienst-dag"></span>
+          <div class="dienst-divider"></div>
+          <span class="dienst-datum"></span>
+        </div>
+        <span class="dienst-task"></span>
+        <div class="dienst-time">
+          <img src="assets/clock.png" />
+          <span class="dienst-uur"></span>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Scripts -->
+  <script type="module" src="scripts/rooster.js"></script>
+</html>

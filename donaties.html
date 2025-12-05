@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <title>FreeFood</title>
+  
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <style>
+header { background-color: white; padding: 15px 40px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.logo-container { display: flex; align-items: center; gap: 15px; }
+.logo { width: 60px; height: 60px; background: linear-gradient(135deg, #2d8659 0%, #4CAF50 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; }
+.logo-text { font-size: 32px; font-weight: bold; color: #333; }
+nav { display: flex; gap: 30px; }
+nav a { text-decoration: none; color: #333; font-size: 16px; font-weight: 500; }
+nav a:hover { color: #4CAF50; }
+
+
+    .logo-container { display: flex; align-items: center; }
+    .logo-img { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; margin-right: 15px; }
+    .logo-text { font-size: 24px; font-weight: bold; color: #333; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(to top, #46cf46, #ffffff);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    h1 { text-align: center; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+    th, td { border: 1px solid #333; padding: 8px; text-align: center; }
+    th { background-color: #e0ffe0; }
+    #addDonationForm {
+      display: none;
+      margin-top: 20px;
+      padding: 15px;
+      border: 1px solid #333;
+      background: #f9f9f9;
+      max-width: 500px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    label { display: block; margin-top: 10px; }
+    input, select { width: 100%; padding: 5px; box-sizing: border-box; }
+    button {
+      margin-top: 15px;
+      padding: 10px;
+      background: #009900;
+      color: white;
+      border: none;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    button:hover { background: #007700; }
+    .status-goed { background-color: #61ff61; font-weight: bold; }
+    .status-inbehandeling { background-color: #ffef3b; font-weight: bold; }
+    .status-afgekeurd { background-color: #ff3838; font-weight: bold; }
+    .status-select {
+      padding: 4px;
+      cursor: pointer;
+      border-radius: 4px;
+      border: 1px solid #333;
+    }
+    .status-cell { padding: 4px; }
+    .status-cell select:disabled { background-color: #e0e0e0; cursor: not-allowed; }
+    .container { padding: 0 40px; flex: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo-container">
+      <img src="https://freefood.com.ng/logo.png" alt="Logo" class="logo-img">
+      <span class="logo-text">FreeFood</span>
+    </div>
+        <nav class="site-nav" aria-label="Hoofd navigatie">
+    <a href="rooster.html" class="nav-link active">Rooster</a>
+    <a href="voorraad.html" class="nav-link">Voorraad</a>
+    <a href="donaties.html" class="nav-link">Donaties</a>
+    <a href="communicatie.html" class="nav-link">Communicatie</a>
+</nav>
+
+  </header>
+
+  <div class="container">
+    <h1>Donaties</h1>
+    <table id="donatiesTable">
+      <thead>
+        <tr>
+          <th>Product ID</th>
+          <th>Naam product</th>
+          <th>Donateur</th>
+          <th>Aantal</th>
+          <th>Eenheid</th>
+          <th>Status</th>
+          <th>Datum</th>
+        </tr>
+      </thead>
+      <tbody id="donatiesBody"></tbody>
+    </table>
+
+    <button id="showFormBtn">Donatie toevoegen</button>
+
+    <form id="addDonationForm">
+      <label>Naam product: <input type="text" id="productNaam" required></label>
+      <label>Donateur (voorletter + achternaam): <input type="text" id="donateur" required></label>
+      <label>Aantal: <input type="number" id="aantal" required></label>
+      <label>Eenheid: <input type="text" id="eenheid" required></label>
+      <button type="submit">Opslaan</button>
+    </form>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBCIHtI991IGUd166An1_K23078RbRyD5w",
+      authDomain: "freefood-93e8f.firebaseapp.com",
+      projectId: "freefood-93e8f",
+      storageBucket: "freefood-93e8f.firebasestorage.app",
+      messagingSenderId: "1054647459880",
+      appId: "1:1054647459880:web:94bd56153251cb1671d51d",
+      measurementId: "G-K0JRX6GRQS"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    const donatiesBody = document.getElementById("donatiesBody");
+    const showFormBtn = document.getElementById("showFormBtn");
+    const addDonationForm = document.getElementById("addDonationForm");
+
+    let currentUser = null;
+    let isAdmin = false;
+
+    async function checkUserRole(uid) {
+      try {
+        const doc = await db.collection("users").doc(uid).get();
+        if (doc.exists) {
+          return doc.data().role === "admin";
+        }
+        return false;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    async function updateStatus(docId, newStatus) {
+      if (!isAdmin) {
+        alert("Je hebt geen toestemming om de status te wijzigen");
+        location.reload();
+        return;
+      }
+      try {
+        await db.collection("donaties").doc(docId).update({ status: newStatus });
+      } catch (err) {
+        console.error("Fout bij bijwerken status:", err);
+        alert("Fout bij bijwerken van status");
+        loadDonaties();
+      }
+    }
+
+    async function loadDonaties() {
+      donatiesBody.innerHTML = "";
+      let productCounter = 1;
+      try {
+        const querySnapshot = await db.collection("donaties").get();
+        querySnapshot.forEach((doc) => {
+          const data = doc.data();
+          const docId = doc.id;
+
+          let statusClass = "";
+          if (data.status === "Goed") statusClass = "status-goed";
+          else if (data.status === "In behandeling") statusClass = "status-inbehandeling";
+          else if (data.status === "Afgekeurd") statusClass = "status-afgekeurd";
+
+          let statusCell = "";
+          if (isAdmin) {
+            statusCell = `
+              <select class="status-select ${statusClass}" onchange="updateStatus('${docId}', this.value)">
+                <option value="In behandeling" ${data.status === "In behandeling" ? "selected" : ""}>In behandeling</option>
+                <option value="Goed" ${data.status === "Goed" ? "selected" : ""}>Goed</option>
+                <option value="Afgekeurd" ${data.status === "Afgekeurd" ? "selected" : ""}>Afgekeurd</option>
+              </select>
+            `;
+          } else {
+            statusCell = `<span class="${statusClass}">${data.status}</span>`;
+          }
+
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>${String(productCounter).padStart(3, '0')}</td>
+            <td>${data.productNaam}</td>
+            <td>${data.donateur}</td>
+            <td>${data.aantal}</td>
+            <td>${data.eenheid}</td>
+            <td class="status-cell">${statusCell}</td>
+            <td>${data.datum}</td>
+          `;
+          donatiesBody.appendChild(row);
+          productCounter++;
+        });
+      } catch (err) {
+        console.error("Fout bij laden donaties:", err);
+      }
+    }
+
+    showFormBtn.addEventListener("click", () => {
+      addDonationForm.style.display = addDonationForm.style.display === "none" ? "block" : "none";
+    });
+
+    addDonationForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const newDonation = {
+        productNaam: document.getElementById("productNaam").value,
+        donateur: document.getElementById("donateur").value,
+        aantal: parseInt(document.getElementById("aantal").value),
+        eenheid: document.getElementById("eenheid").value,
+        status: "In behandeling",
+        datum: new Date().toLocaleDateString()
+      };
+
+      try {
+        await db.collection("donaties").add(newDonation);
+        alert("Donatie toegevoegd!");
+        loadDonaties();
+        addDonationForm.reset();
+        addDonationForm.style.display = "none";
+      } catch (err) {
+        console.error("Fout bij toevoegen:", err);
+        alert("Er ging iets mis: " + err.message);
+      }
+    });
+
+    auth.onAuthStateChanged(async (user) => {
+      if (!user) {
+        window.location.href = "index.html";
+        return;
+      }
+
+      currentUser = user;
+      isAdmin = await checkUserRole(user.uid);
+      loadDonaties();
+    });
+
+    window.updateStatus = updateStatus;
+  </script>
+</body>
+</html>
